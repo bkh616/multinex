@@ -39,7 +39,7 @@ def multiscale_ssim_loss(y_true, y_pred, max_val=1.0):
     return 1.0 - ms_ssim(y_true, y_pred, data_range=max_val, size_average=True, weights=[0.99, 0.009, 0.001], win_size=5)
 
 class HybridLoss(nn.Module):
-    def __init__(self, w_pixloss=1.0, w_perc=0.01, w_msssim=0.2):
+    def __init__(self, w_pixloss=1.0, w_perc=0.01, w_msssim=0.2):  # 混合损失权重：像素 1.0 + 感知 0.01 + MS-SSIM 0.2
         super(HybridLoss, self).__init__()
         if w_pixloss != 0:
             self.pixel_loss = MSELoss()
@@ -61,24 +61,24 @@ class HybridLoss(nn.Module):
         self.w_perc = w_perc
         self.w_msssim = w_msssim
 
-    def forward(self, y_true, y_pred):
+    def forward(self, y_true, y_pred):  # L = 1.0·MSE + 0.01·VGG19 感知 + 0.2·MS-SSIM
         total_loss = 0
 
         if self.w_pixloss != 0:
-            pixel_l = self.pixel_loss(y_true, y_pred)
+            pixel_l = self.pixel_loss(y_true, y_pred)  # 像素级 MSE
             total_loss += self.w_pixloss * pixel_l
         
         if self.w_perc != 0:
             if self.perceptual_loss_model is None:
                 self.perceptual_loss_model = VGGPerceptualLoss().to(y_true.device)
-            perc_l = self.perceptual_loss_model(y_true, y_pred)
+            perc_l = self.perceptual_loss_model(y_true, y_pred)  # VGG19 感知损失
             total_loss += self.w_perc*perc_l 
         
         if self.w_msssim != 0:
-            ms_ssim_l = self.ms_ssim_loss(y_true, y_pred)
+            ms_ssim_l = self.ms_ssim_loss(y_true, y_pred)  # 多尺度 SSIM 损失
             total_loss += self.w_msssim*ms_ssim_l
 
-        return torch.mean(total_loss)
+        return torch.mean(total_loss)  # 三项加权求和
 
 class L1Loss(nn.Module):
     """L1 (mean absolute error, MAE) loss.

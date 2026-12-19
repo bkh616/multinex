@@ -169,28 +169,28 @@ class IlluminationExtractor(nn.Module):
         # list order to keep channel order deterministic
         self.order = [k for k, v in self.use.items() if v]
 
-    def forward(self, x: torch.Tensor) -> torch.Tensor:
+    def forward(self, x: torch.Tensor) -> torch.Tensor:  # [Eq.(4)-(8)] 解析亮度先验图：逐项由公式直接算出，不参与学习
         B, C, H, W = x.shape
         assert C == 3, "Input must be RGB (B,3,H,W)"
         maps = []
         R, G, Bc = x[:,0:1], x[:,1:2], x[:,2:3]
 
         if self.use.get("mean", False):
-            maps.append((R + G + Bc) / 3.0)
+            maps.append((R + G + Bc) / 3.0)  # 均值亮度 (R+G+B)/3（本配置未启用）
         if self.use.get("rec709", False):
-            maps.append((x * self.w_rec709).sum(dim=1, keepdim=True))
+            maps.append((x * self.w_rec709).sum(dim=1, keepdim=True))  # Rec.709 亮度 0.2126R+0.7152G+0.0722B
         if self.use.get("vmax", False):
-            maps.append(torch.maximum(R, torch.maximum(G, Bc)))
+            maps.append(torch.maximum(R, torch.maximum(G, Bc)))  # 最大通道值 max(R,G,B)
         if self.use.get("lightness", False):
             mx = torch.maximum(R, torch.maximum(G, Bc))
             mn = torch.minimum(R, torch.minimum(G, Bc))
-            maps.append((mx + mn) / 2.0)
+            maps.append((mx + mn) / 2.0)  # Lightness (max+min)/2
         if self.use.get("ycgco", False):
-            maps.append((x * self.w_ycgco).sum(dim=1, keepdim=True))
+            maps.append((x * self.w_ycgco).sum(dim=1, keepdim=True))  # YCgCo 亮度 0.25R+0.5G+0.25B（本配置未启用）
         if self.use.get("l2norm", False):
-            maps.append(torch.sqrt(R*R + G*G + Bc*Bc + self.eps))
+            maps.append(torch.sqrt(R*R + G*G + Bc*Bc + self.eps))  # L2 范数 sqrt(R^2+G^2+B^2+eps)
 
-        return torch.cat(maps, dim=1)  # (B, K, H, W)
+        return torch.cat(maps, dim=1)  # 堆叠成 (B, K_L, H, W) 光照引导栈 S_L
 
 # ---------- MSEF -------------
 class LayerNormalization(nn.Module):
@@ -240,12 +240,12 @@ class MSEFBlock(nn.Module):
         self.depthwise_conv = nn.Conv2d(ch, ch, kernel_size=3, padding=1, groups=ch)
         self.se_attn = SEBlock(ch, reduction_ratio)
 
-    def forward(self, x):
+    def forward(self, x):  # [Eq.(15)] MSEF 块：LN → 深度卷积 → SE 注意力 → 相乘 → 残差
         x_norm = self.layer_norm(x)
         x1 = self.depthwise_conv(x_norm)
         x2 = self.se_attn(x_norm)
-        x_fused = x1 * x2
-        x_out = x_fused + x
+        x_fused = x1 * x2  # 局部卷积特征 × SE 通道注意力
+        x_out = x_fused + x  # 残差连接
         return x_out
     
 
@@ -293,7 +293,7 @@ class ChrominanceExtractor(nn.Module):
         if self.use.get('hsv_s', False):
             self.order += ['S']
 
-    def forward(self, x: torch.Tensor) -> torch.Tensor:
+    def forward(self, x: torch.Tensor) -> torch.Tensor:  # [Eq.(9)-(14)] 解析色度先验图（Cb/Cr、r/g、S）
         B, C, H, W = x.shape
         assert C == 3, "Input must be RGB (B,3,H,W)"
         R, G, Bc = x[:,0:1], x[:,1:2], x[:,2:3]
@@ -306,8 +306,8 @@ class ChrominanceExtractor(nn.Module):
 
         # YCbCr Cb, Cr (linear forms)
         if self.use.get('ycbcr_cbcr', False):
-            maps.append((x * self.ycbcr_Cb).sum(1, keepdim=True))  # Cb
-            maps.append((x * self.ycbcr_Cr).sum(1, keepdim=True))  # Cr
+            maps.append((x * self.ycbcr_Cb).sum(1, keepdim=True))  # YCbCr 的 Cb 分量
+            maps.append((x * self.ycbcr_Cr).sum(1, keepdim=True))  # YCbCr 的 Cr 分量
 
         # Opponent O1,O2
         if self.use.get('opponent', False):
@@ -317,17 +317,17 @@ class ChrominanceExtractor(nn.Module):
         # Chromaticity r,g
         if self.use.get('chroma_rg', False):
             denom = (R + G + Bc).clamp_min(self.eps)
-            maps.append(R / denom)  # r
-            maps.append(G / denom)  # g
+            maps.append(R / denom)  # 归一化色度 r = R/(R+G+B)
+            maps.append(G / denom)  # 归一化色度 g = G/(R+G+B)
 
         # HSV Saturation S = 1 - min/max
         if self.use.get('hsv_s', False):
             mx = torch.maximum(R, torch.maximum(G, Bc))
             mn = torch.minimum(R, torch.minimum(G, Bc))
             S = (mx - mn) / (mx.clamp_min(self.eps))  # 1 - mn/mx
-            maps.append(S)
+            maps.append(S)  # HSV 饱和度 S = (max-min)/max
 
-        return torch.cat(maps, dim=1) if maps else torch.zeros(B,0,H,W, device=x.device, dtype=x.dtype)
+        return torch.cat(maps, dim=1) if maps else torch.zeros(B,0,H,W, device=x.device, dtype=x.dtype)  # 堆叠成 (B, K_R, H, W) 色度引导栈 S_R
 
 
 # -------------------------------
@@ -472,7 +472,7 @@ class Multinex(nn.Module):
         if k == 'relu':    return F.relu(x, inplace=False)
         return x
 
-    def _fit_param_budget(self, target_params: int, in_ch: int, out_ch: int):
+    def _fit_param_budget(self, target_params: int, in_ch: int, out_ch: int):  # 按 target_params=45000 自动裁剪宽度，得到 45K 轻量版
         # Rebuild all C-dependent parts when shrinking width
         lo, hi = 0.25, self.width_mult
         best = self.width_mult
@@ -523,45 +523,45 @@ class Multinex(nn.Module):
         rgb_in = x
 
         # Stacks
-        L_stack = self.illum_extractor(x)   # (B,K_L,H,W) or (B,0,.,.)
+        L_stack = self.illum_extractor(x)   # S_L：解析光照先验栈 (B,K_L,H,W)
         if L_stack.shape[1] == 0:
             L_stack = x.new_zeros(B,1,H,W)
-        C_stack = self.chroma_extractor(x)  # (B,K_C,H,W) or (B,0,.,.)
+        C_stack = self.chroma_extractor(x)  # S_R：解析色度先验栈 (B,K_C,H,W)
         if C_stack.shape[1] == 0:
             C_stack = x.new_zeros(B,1,H,W)
 
         # Stems
-        fL = self.illum_stem(L_stack)       # (B,C,H,W)
-        fC = self.chroma_stem(C_stack)      # (B,C,H,W)
+        fL = self.illum_stem(L_stack)       # 光照分支 stem：先验栈 → C 通道特征 (B,C,H,W)
+        fC = self.chroma_stem(C_stack)      # 色度分支 stem：先验栈 → C 通道特征 (B,C,H,W)
 
-        fL = self.illum_pre_seq(fL)
-        fC = self.chroma_pre_seq(fC)
+        fL = self.illum_pre_seq(fL)  # FB×T：前置融合块序列
+        fC = self.chroma_pre_seq(fC)  # FB×T：前置融合块序列
 
         if self.use_illum_attn:
             L_att = self.illum_att(L_stack)                       # (B,K_L,H,W)
-            L_mask = torch.sigmoid(self._att_project_to_C(L_att, self.illum_att_proj))  # (B,C,H,W)
-            fL = fL * L_mask
-        fL = self.illum_mid_seq(fL)
+            L_mask = torch.sigmoid(self._att_project_to_C(L_att, self.illum_att_proj))  # [Eq.(16)] CWA 注意力掩码 σ(Conv1x1(DWConv(S_L)))
+            fL = fL * L_mask  # 注意力掩码逐通道加权
+        fL = self.illum_mid_seq(fL)  # FB×T：后置融合块序列
 
         if self.use_chroma_attn:
             C_att = self.chroma_att(C_stack)                      # (B,K_C,H,W)
-            C_mask = torch.sigmoid(self._att_project_to_C(C_att, self.chroma_att_proj))  # (B,C,H,W)
-            fC = fC * C_mask
-        fC = self.chroma_mid_seq(fC)
+            C_mask = torch.sigmoid(self._att_project_to_C(C_att, self.chroma_att_proj))  # [Eq.(16)] CWA 注意力掩码 σ(Conv1x1(DWConv(S_R)))
+            fC = fC * C_mask  # 注意力掩码逐通道加权
+        fC = self.chroma_mid_seq(fC)  # FB×T：后置融合块序列
 
         # Heads
-        L_hat = self.head_luma(fL)                                # (B,1,H,W)
-        C_hat = self.head_chroma(fC)                              # (B,out_ch,H,W)
+        L_hat = self.head_luma(fL)                                # [Eq.(2)] 预测亮度修正量 ΔL (B,1,H,W)
+        C_hat = self.head_chroma(fC)                              # [Eq.(2)] 预测颜色修正量 ΔR (B,3,H,W)
 
         # Optional head activations
         L_hat = self._apply_head_act(L_hat, self.luma_head_act)
         C_hat = self._apply_head_act(C_hat, self.chroma_head_act)
 
         # Retinex fusion and residual
-        out = C_hat * L_hat
+        out = C_hat * L_hat  # [Eq.(1)] Retinex 融合：ΔI = ΔL ⊙ ΔR
         
-        if self.retinex_residual:
-            out = out + rgb_in
+        if self.retinex_residual:  # [Eq.(3)] 加性残差开关（true 时启用 Enhancement Delta）
+            out = out + rgb_in  # Î = I + ΔI：把修正量加回输入 I，而不是重建整图
 
         return out
 
