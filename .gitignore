@@ -127,3 +127,7 @@ venv.bak/
 # mypy
 .mypy_cache/
 
+
+# local secrets
+agent/.env
+.env

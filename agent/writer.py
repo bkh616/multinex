@@ -27,7 +27,8 @@ def year_venue(p):
     return f"{p.get('year') or 'n.d.'} / {esc(p.get('venue') or '未知来源', 28)}"
 
 
-def build_markdown(cfg, papers, query_log, stats, gaps, cand_results, meta):
+def build_markdown(cfg, papers, query_log, stats, gaps, cand_results, meta, llm_text=None):
+    llm_text = llm_text or {}
     paper_cfg = cfg["paper"]
     n_total = len(papers)
     papers = sorted(papers, key=lambda p: (0 if p.get("abstract") else 1, -(p.get("year") or 0),
@@ -47,7 +48,10 @@ def build_markdown(cfg, papers, query_log, stats, gaps, cand_results, meta):
     add(f"> **输入论文**：{paper_cfg['title']}（{paper_cfg.get('venue', '')}，arXiv:{paper_cfg.get('arxiv_id', '')}）")
     add(f"> **生成时间**：{meta['generated_at']}　**运行耗时**：{meta.get('elapsed', 0):.1f} s")
     add(f"> **运行命令**：`{meta.get('command', 'python agent/agent.py --config agent/config.yaml')}`")
-    add(f"> **数据来源**：arXiv API、OpenAlex API（公开元数据；摘要为原文抽取，未做改写）\n")
+    add(f"> **数据来源**：arXiv API、OpenAlex API（公开元数据；摘要为原文抽取，未做改写）")
+    if meta.get("llm_model"):
+        add(f"> **大模型后端**：{meta['llm_model']}（仅基于本次检索结果生成中文综述与差异化分析，禁止编造文献；规则抽取内容仍完整保留）")
+    add("")
 
     # ---------- TL;DR ----------
     add("## 摘要（TL;DR）\n")
@@ -63,6 +67,8 @@ def build_markdown(cfg, papers, query_log, stats, gaps, cand_results, meta):
             f"其中 {len(passed)} 个未发现高度相似工作、{len(cand_results) - len(passed)} 个因撞车风险较高被建议调整（详见第 6 节）。\n")
     else:
         add("结合输入论文自述的局限性，本综述在第 5 节给出研究空白分析。\n")
+    if llm_text.get("overview"):
+        add(f"**大模型综述摘要（LLM 生成）**：{esc(llm_text['overview'])}\n")
 
     # ---------- 1 ----------
     add("## 1. 综述范围与检索方法\n")
@@ -123,6 +129,8 @@ def build_markdown(cfg, papers, query_log, stats, gaps, cand_results, meta):
         if not cat_papers:
             continue
         add(f"### 3.{CATEGORY_ORDER.index(cat) + 1} {cat}（{len(cat_papers)} 篇）\n")
+        if (llm_text.get("categories") or {}).get(cat):
+            add(f"> **本节综述（LLM 生成）**：{esc(llm_text['categories'][cat])}\n")
         for p in cat_papers:
             if shown >= top_n:
                 break
@@ -177,6 +185,8 @@ def build_markdown(cfg, papers, query_log, stats, gaps, cand_results, meta):
     for g in gaps:
         add(f"- **{g['label']}**（{g['count']}/{n_total} 篇，{g['ratio']}%）：{gap_sentences.get(g['key'], '')}")
     add("")
+    if llm_text.get("gap"):
+        add(f"**空白归纳（LLM 生成）**：\n\n{llm_text['gap']}\n")
 
     # ---------- 6 ----------
     add("## 6. 候选创新点与查新结论\n")
@@ -198,6 +208,8 @@ def build_markdown(cfg, papers, query_log, stats, gaps, cand_results, meta):
         else:
             add("本次检索未返回结果（可能是检索式过窄或接口限流）。\n")
         add(f"- **查新结论**：{c['verdict']}（最高关键词覆盖度 {c['max_score']:.2f}）")
+        if (llm_text.get("candidates") or {}).get(c["id"]):
+            add(f"- **LLM 差异化分析**：{esc(llm_text['candidates'][c['id']])}")
         a = c.get("assessment") or {}
         if a:
             add(f"- **发明专利三性初步评估**：")

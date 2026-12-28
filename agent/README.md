@@ -29,14 +29,17 @@ Plan（8 组检索式） → Search（arXiv / OpenAlex API） → 去重 & 相�
 ```
 agent/
 ├── agent.py          # 主入口：编排 + 日志 + 输出
-├── config.yaml       # 输入论文、检索式、筛选规则、候选创新点
+├── config.yaml       # 输入论文、检索式、筛选规则、候选创新点、LLM 配置
 ├── search.py         # arXiv / OpenAlex / Semantic Scholar 检索、去重、筛选
 ├── summarize.py      # 摘要分句、四元组抽取、规则分类、参数量抽取
 ├── analyze.py        # Gap 覆盖度统计、候选查新、三性初评
+├── llm.py            # 可选大模型后端（OpenAI 兼容，默认阿里云百炼）
+├── enhance.py        # 用大模型基于检索结果生成中文综述/差异化分析
 ├── writer.py         # Markdown 综述写稿
 ├── tests/test_core.py
-├── outputs/          # 运行产物（JSON 证据 + 日志）
+├── outputs/          # 运行产物（JSON 证据 + 日志 + llm_outputs.json）
 ├── Dockerfile
+├── .env              # 本地 API key（已 gitignore，不入库）
 └── README.md
 ```
 
@@ -71,13 +74,31 @@ python agent/agent.py --config agent/config.yaml --no-novelty   # 只跑检索+�
 python -m unittest discover -s agent/tests -v
 ```
 
-## 5. 设计取舍
+## 5. 大模型后端（可选）
 
-- **不使用大模型 API**：摘要四元组全部从论文摘要原文抽取（不改写），分类用可解释的关键词规则，保证文献内容真实可溯源、运行不依赖任何 key。
+`config.yaml` 的 `llm` 段配置 OpenAI 兼容接口，默认接阿里云百炼：
+
+```yaml
+llm:
+  enabled: true
+  base_url: "https://dashscope.aliyuncs.com/compatible-mode/v1"
+  model: "deepseek-v4.1-flash-1214"
+  api_key_env: "DASHSCOPE_API_KEY"
+```
+
+- API key 只从环境变量 `DASHSCOPE_API_KEY` 或 `agent/.env` 读取（`.env` 已在 `.gitignore` 中，不会入库、不会写进日志）。
+- 模型只负责：TL;DR 综述摘要、每个类别的中文小综述、Gap 归纳、候选创新点的差异化分析与三性初评；**文献信息仍全部来自检索 API 返回**，提示词明确禁止编造文献。
+- 生成内容在综述中均标注“LLM 生成”，与规则抽取内容区分；无 key 或调用失败时自动回退到纯抽取式。
+- 跳过 LLM：`python agent/agent.py --config agent/config.yaml --no-llm`
+- 说明：默认模型带推理过程（reasoning tokens），偶尔会因 `max_tokens` 被推理占满返回空内容，客户端会自动加倍 `max_tokens` 重试。
+
+## 6. 设计取舍
+
+- **规则抽取 + 大模型分工**：摘要四元组全部从论文摘要原文抽取（不改写），分类用可解释的关键词规则，保证文献可溯源；大模型只做“基于检索结果的归纳与写作”，降低幻觉风险。
 - **查新措辞谨慎**：结论只表述为"在本次检索范围内未发现高度相似工作"，并给出检索式、命中数、关键词覆盖度；正式申报专利仍需专业专利检索。
 - **可扩展**：`config.yaml` 可改输入论文、检索式、候选创新点；要接 LLM 生成式摘要，只需替换 `summarize.summarize_abstract`。
 
-## 6. Docker（可选）
+## 7. Docker（可选）
 
 ```bash
 cd multinex

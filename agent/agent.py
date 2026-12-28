@@ -24,9 +24,12 @@ if HERE not in sys.path:
     sys.path.insert(0, HERE)
 
 from analyze import candidate_assessment, check_candidate, gap_stats  # noqa: E402
+from enhance import (llm_candidate_judge, llm_category_summaries, llm_gap,  # noqa: E402
+                     llm_overview, save_llm_evidence)
+from llm import LLMClient  # noqa: E402
 from search import run_search  # noqa: E402
 from summarize import classify, extract_params, short_name, summarize_abstract  # noqa: E402
-from writer import build_markdown  # noqa: E402
+from writer import CATEGORY_ORDER, build_markdown  # noqa: E402
 
 
 class Logger:
@@ -67,6 +70,7 @@ def main():
     ap = argparse.ArgumentParser(description="Multinex novelty-search agent")
     ap.add_argument("--config", default=os.path.join(HERE, "config.yaml"))
     ap.add_argument("--no-novelty", action="store_true", help="跳过候选创新点查新（调试用）")
+    ap.add_argument("--no-llm", action="store_true", help="跳过 LLM 综述生成，只用抽取式")
     args = ap.parse_args()
 
     cfg_path = os.path.abspath(args.config)
@@ -111,6 +115,33 @@ def main():
     else:
         logger("== Step 4/6: 跳过候选创新点查新（--no-novelty） ==")
 
+    # 4.5) LLM 增强（可选）
+    llm_text = {"overview": None, "categories": {}, "gap": None, "candidates": {}}
+    client = LLMClient(cfg, base, log=logger)
+    if client.enabled and not args.no_llm:
+        logger("== Step 4.5/6: LLM 综述生成（基于检索结果，禁止编造文献） ==")
+        if cfg.get("llm", {}).get("overview", True):
+            llm_text["overview"] = llm_overview(
+                client, cfg, papers, gaps, stats,
+                [f"{c['id']}「{c['title']}」" for c in cand_results if c.get("risk_level") != "high"],
+            )
+            logger(f"  overview: {'ok' if llm_text['overview'] else '跳过/失败'}")
+        if cfg.get("llm", {}).get("category_summaries", True):
+            llm_text["categories"] = llm_category_summaries(client, cfg, papers, CATEGORY_ORDER)
+            logger(f"  category summaries: {len(llm_text['categories'])} 个类别")
+        if cfg.get("llm", {}).get("gap", True):
+            llm_text["gap"] = llm_gap(client, cfg, papers, gaps)
+            logger(f"  gap: {'ok' if llm_text['gap'] else '跳过/失败'}")
+        if cfg.get("llm", {}).get("candidates", True):
+            for c in cand_results:
+                t = llm_candidate_judge(client, cfg, c)
+                if t:
+                    llm_text["candidates"][c["id"]] = t
+            logger(f"  candidate analyses: {len(llm_text['candidates'])}/{len(cand_results)}")
+        save_llm_evidence(os.path.join(base, "outputs", "llm_outputs.json"), llm_text)
+    elif args.no_llm:
+        logger("== Step 4.5/6: 跳过 LLM 综述生成（--no-llm） ==")
+
     # 5) Write
     logger("== Step 5/6: Write（生成综述 Markdown） ==")
     meta = {
@@ -118,8 +149,9 @@ def main():
         "elapsed": time.time() - t0,
         "command": "python agent/agent.py --config agent/config.yaml",
         "config": os.path.relpath(cfg_path, os.path.dirname(base)).replace("\\", "/"),
+        "llm_model": client.model if client.enabled and not args.no_llm else "",
     }
-    md = build_markdown(cfg, papers, query_log, stats, gaps, cand_results, meta)
+    md = build_markdown(cfg, papers, query_log, stats, gaps, cand_results, meta, llm_text=llm_text)
     report_path = os.path.normpath(os.path.join(base, out_cfg["report"]))
     os.makedirs(os.path.dirname(report_path), exist_ok=True)
     with open(report_path, "w", encoding="utf-8") as f:
