@@ -1,0 +1,133 @@
+# Multinex 查新 Agent 配置
+# 运行：python agent/agent.py --config agent/config.yaml
+
+paper:
+  title: "Multinex: Lightweight Low-light Image Enhancement via Multi-prior Retinex"
+  short_title: "Multinex"
+  venue: "CVPR 2026"
+  arxiv_id: "2604.10359"
+  github: "https://github.com/albrateanu/multinex"
+  keywords:
+    - low-light image enhancement
+    - LLIE
+    - Retinex
+    - lightweight
+    - multi-prior
+    - additive residual
+    - enhancement delta
+  background: >
+    低光照图像增强（LLIE）旨在恢复欠曝图像的自然可见度、色彩保真与结构细节。现有 SOTA 方法依赖大模型与多阶段训练，
+    难以部署到边缘设备；且多依赖单一色彩空间，造成亮度-颜色耦合、训练不稳定与曝光/色彩伪影。
+    Multinex 把 Retinex 从"重建输出"改写为"结构先验"：用 4 张解析亮度先验图与 5 张解析色度先验图组成多先验栈，
+    由双分支轻量融合网络分别预测亮度修正 ΔL 与颜色修正 ΔR，以加性残差 Î = I + ΔL ⊙ ΔR 输出增强结果，
+    以 45K（轻量版）与 0.7K（Nano 版）参数取得与重模型接近的效果。
+  limitations:
+    - "复杂光谱畸变、镜头眩光、人造光与自然光混合的场景仍较吃力"
+    - "极暗场景下，解析先验可能放大传感器噪声"
+    - "加性残差对过曝/高光裁剪与 HDR 恢复效果会变差"
+
+search:
+  arxiv_max_results: 15
+  openalex_per_page: 10
+  request_delay: 3.0
+  timeout: 40
+  retries: 3
+  user_agent: "Multinex-Novelty-Agent/1.0 (course project; contact: student@example.com)"
+  sources:
+    arxiv: true
+    openalex: true
+    semantic_scholar: false
+  queries:
+    - name: "LLIE 核心检索"
+      arxiv: 'all:"low-light image enhancement"'
+      openalex: "low-light image enhancement"
+    - name: "LLIE 变体写法"
+      arxiv: 'all:"low light image enhancement"'
+      openalex: "low light image enhancement"
+    - name: "Retinex 分解"
+      arxiv: 'all:"low-light" AND all:Retinex'
+      openalex: "low-light Retinex image enhancement"
+    - name: "轻量化 LLIE"
+      arxiv: 'all:"low-light image enhancement" AND all:lightweight'
+      openalex: "lightweight low-light image enhancement"
+    - name: "Transformer / 扩散 LLIE"
+      arxiv: 'all:"low-light image enhancement" AND (all:transformer OR all:diffusion)'
+      openalex: "transformer diffusion low-light image enhancement"
+    - name: "无监督 / 零参考 LLIE"
+      arxiv: 'all:"low-light image enhancement" AND (all:unsupervised OR all:"zero-reference" OR all:"self-supervised")'
+      openalex: "unsupervised zero-reference low-light image enhancement"
+    - name: "曝光校正 / 欠曝增强"
+      arxiv: 'all:"exposure correction" OR all:"underexposed image enhancement"'
+      openalex: "exposure correction underexposed image enhancement"
+    - name: "Retinex 图像增强"
+      arxiv: 'all:Retinex AND all:"image enhancement"'
+      openalex: "Retinex image enhancement"
+
+filter:
+  # 标题或摘要中必须出现任意一个关键词（小写匹配）
+  must_any:
+    - low-light
+    - low light
+    - lowlight
+    - llie
+    - retinex
+    - underexposed
+    - under-exposed
+    - exposure correction
+    - dark image
+    - night image
+    - illumination
+  min_year: 2017
+
+analysis:
+  top_n_detail: 30
+  max_per_category: 6
+  top_n_table: 15
+
+novelty:
+  top_k_check: 6
+  candidates:
+    - id: C1
+      title: "噪声感知的先验门控（面向极暗场景）"
+      gap: "极暗场景下解析先验会放大传感器噪声（Multinex 自述局限）"
+      idea: >
+        在光照/色度先验进入融合分支前，引入噪声估计图（高频残差或小波噪声估计）作为门控，
+        自适应衰减低信噪比区域的先验权重，并对亮度修正 ΔL 施加噪声感知的平滑约束，
+        使极暗场景下"提亮"与"抑噪"解耦。
+      arxiv_query: 'all:"low-light image enhancement" AND (all:noise OR all:denoising) AND all:prior'
+      keywords: ["noise", "prior", "extreme", "dark", "denoising", "gate"]
+
+    - id: C2
+      title: "加性-乘性混合残差与过曝/HDR 扩展"
+      gap: "加性残差对过曝/高光裁剪与 HDR 恢复效果变差（Multinex 自述局限）"
+      idea: >
+        将单一加性残差推广为可学习的加性-乘性混合残差（低照度区域用加性、过曝/高光区域用乘性收缩），
+        并引入高光掩码与 HDR tone-mapping 约束，把方法从欠曝增强扩展到过曝校正与 HDR 场景。
+      arxiv_query: 'all:"low-light image enhancement" AND (all:overexposure OR all:HDR OR all:highlight)'
+      keywords: ["overexposure", "HDR", "highlight", "multiplicative", "residual", "tone"]
+
+    - id: C3
+      title: "时序一致的视频低光增强残差"
+      gap: "Multinex 仅处理单帧图像，视频逐帧增强会产生闪烁；论文 limitation 未涉及时序"
+      idea: >
+        把加性 Retinex 残差扩展到视频：以相邻帧的 ΔL/ΔR 时序一致性损失与光流对齐约束，
+        复用单帧先验栈并在时间维做残差平滑，实现轻量、无闪烁的视频低光增强。
+      arxiv_query: 'all:"low-light" AND all:video AND all:enhancement'
+      keywords: ["video", "temporal", "consistency", "flicker", "frame"]
+
+    - id: C4
+      title: "眩光与混合光源感知的先验掩码"
+      gap: "复杂光谱畸变、镜头眩光、人造光与自然光混合的场景仍较吃力（Multinex 自述局限）"
+      idea: >
+        在解析先验栈之外增加眩光/光源掩码分支：由高亮连通域与局部色温估计得到光源掩码，
+        对眩光区域与混合色温区域分别调制光照先验与色度先验的权重，
+        使轻量融合网络在复杂光源下不被局部过亮或色偏主导。
+      arxiv_query: 'all:"low-light" AND (all:glare OR all:flare OR all:"mixed light" OR all:"artificial light")'
+      keywords: ["glare", "flare", "mixed light", "artificial light", "light source", "mask"]
+
+output:
+  report: "../agent产生的相关进展综述.md"
+  raw_json: "outputs/retrieval_raw.json"
+  papers_json: "outputs/papers.json"
+  novelty_json: "outputs/novelty_check.json"
+  log: "outputs/run.log"

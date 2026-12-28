@@ -1,0 +1,82 @@
+{
+  "query_log": [
+    {
+      "name": "LLIE 核心检索",
+      "arxiv_query": "all:\"low-light image enhancement\"",
+      "openalex_query": "low-light image enhancement",
+      "hits": {
+        "arxiv": 15,
+        "openalex": 10
+      }
+    },
+    {
+      "name": "LLIE 变体写法",
+      "arxiv_query": "all:\"low light image enhancement\"",
+      "openalex_query": "low light image enhancement",
+      "hits": {
+        "arxiv": 15,
+        "openalex": 10
+      }
+    },
+    {
+      "name": "Retinex 分解",
+      "arxiv_query": "all:\"low-light\" AND all:Retinex",
+      "openalex_query": "low-light Retinex image enhancement",
+      "hits": {
+        "arxiv": 15,
+        "openalex": 10
+      }
+    },
+    {
+      "name": "轻量化 LLIE",
+      "arxiv_query": "all:\"low-light image enhancement\" AND all:lightweight",
+      "openalex_query": "lightweight low-light image enhancement",
+      "hits": {
+        "arxiv": 15,
+        "openalex": 10
+      }
+    },
+    {
+      "name": "Transformer / 扩散 LLIE",
+      "arxiv_query": "all:\"low-light image enhancement\" AND (all:transformer OR all:diffusion)",
+      "openalex_query": "transformer diffusion low-light image enhancement",
+      "hits": {
+        "arxiv": 15,
+        "openalex": 10
+      }
+    },
+    {
+      "name": "无监督 / 零参考 LLIE",
+      "arxiv_query": "all:\"low-light image enhancement\" AND (all:unsupervised OR all:\"zero-reference\" OR all:\"self-supervised\")",
+      "openalex_query": "unsupervised zero-reference low-light image enhancement",
+      "hits": {
+        "arxiv": 15,
+        "openalex": 10
+      }
+    },
+    {
+      "name": "曝光校正 / 欠曝增强",
+      "arxiv_query": "all:\"exposure correction\" OR all:\"underexposed image enhancement\"",
+      "openalex_query": "exposure correction underexposed image enhancement",
+      "hits": {
+        "arxiv": 15,
+        "openalex": 10
+      }
+    },
+    {
+      "name": "Retinex 图像增强",
+      "arxiv_query": "all:Retinex AND all:\"image enhancement\"",
+      "openalex_query": "Retinex image enhancement",
+      "hits": {
+        "arxiv": 15,
+        "openalex": 10
+      }
+    }
+  ],
+  "stats": {
+    "raw_total": 200,
+    "deduped": 151,
+    "kept": 140,
+    "dropped": 11
+  }
+}

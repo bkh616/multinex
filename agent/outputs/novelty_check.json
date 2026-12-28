@@ -1,0 +1,253 @@
+[
+  {
+    "id": "C1",
+    "title": "噪声感知的先验门控（面向极暗场景）",
+    "gap": "极暗场景下解析先验会放大传感器噪声（Multinex 自述局限）",
+    "idea": "在光照/色度先验进入融合分支前，引入噪声估计图（高频残差或小波噪声估计）作为门控， 自适应衰减低信噪比区域的先验权重，并对亮度修正 ΔL 施加噪声感知的平滑约束， 使极暗场景下\"提亮\"与\"抑噪\"解耦。\n",
+    "arxiv_query": "all:\"low-light image enhancement\" AND (all:noise OR all:denoising) AND all:prior",
+    "checked_at": "2026-12-28 20:40:39",
+    "hits": 8,
+    "top_matches": [
+      {
+        "title": "Seeing Through the Noisy Dark: Towards Real-world Low-Light Image Enhancement and Denoising",
+        "year": 2022,
+        "venue": "arXiv",
+        "url": "https://arxiv.org/abs/2210.00545",
+        "score": 0.67,
+        "matched_keywords": [
+          "noise",
+          "prior",
+          "dark",
+          "denoising"
+        ]
+      },
+      {
+        "title": "Single-Stage Signal Attenuation Diffusion Model for Low-Light Image Enhancement and Denoising",
+        "year": 2026,
+        "venue": "arXiv",
+        "url": "https://arxiv.org/abs/2604.05727",
+        "score": 0.5,
+        "matched_keywords": [
+          "noise",
+          "prior",
+          "denoising"
+        ]
+      },
+      {
+        "title": "Diffusion-Based Low-Light Image Enhancement with Color and Luminance Priors",
+        "year": 2026,
+        "venue": "arXiv",
+        "url": "https://arxiv.org/abs/2603.00337",
+        "score": 0.33,
+        "matched_keywords": [
+          "noise",
+          "prior"
+        ]
+      }
+    ],
+    "max_score": 0.67,
+    "risk_level": "high",
+    "verdict": "存在高度相似工作，撞车风险较高，建议调整方案后再评估",
+    "keywords": [
+      "noise",
+      "prior",
+      "extreme",
+      "dark",
+      "denoising",
+      "gate"
+    ],
+    "assessment": {
+      "novelty": "检索到高度相似工作，新颖性存疑，需重新设计技术方案",
+      "creativity": "相对于检索到的相关工作，本方案把论文自述局限转化为机制性改动（而非简单换骨干/调参），初步具备创造性",
+      "practicality": "方案面向边缘设备/实际低光场景，可在现有 Multinex 代码上增量实现与验证，具备实用性",
+      "conclusion": "初步判断：当前方案撞车风险高，不建议直接作为创新点申报"
+    }
+  },
+  {
+    "id": "C2",
+    "title": "加性-乘性混合残差与过曝/HDR 扩展",
+    "gap": "加性残差对过曝/高光裁剪与 HDR 恢复效果变差（Multinex 自述局限）",
+    "idea": "将单一加性残差推广为可学习的加性-乘性混合残差（低照度区域用加性、过曝/高光区域用乘性收缩）， 并引入高光掩码与 HDR tone-mapping 约束，把方法从欠曝增强扩展到过曝校正与 HDR 场景。\n",
+    "arxiv_query": "all:\"low-light image enhancement\" AND (all:overexposure OR all:HDR OR all:highlight)",
+    "checked_at": "2026-12-28 20:40:44",
+    "hits": 8,
+    "top_matches": [
+      {
+        "title": "Joint Correcting and Refinement for Balanced Low-Light Image Enhancement",
+        "year": 2023,
+        "venue": "arXiv",
+        "url": "https://arxiv.org/abs/2309.16128",
+        "score": 0.33,
+        "matched_keywords": [
+          "overexposure",
+          "residual"
+        ]
+      },
+      {
+        "title": "Continuous Splatting meets Retinex: Continuous Gaussian Splatting and Implicit Reflectance Modeling for Low-Light Image Enhancement",
+        "year": 2026,
+        "venue": "arXiv",
+        "url": "https://arxiv.org/abs/2606.16159",
+        "score": 0.17,
+        "matched_keywords": [
+          "overexposure"
+        ]
+      },
+      {
+        "title": "Event-Illumination Collaborative Low-light Image Enhancement with a High-resolution Real-world Dataset",
+        "year": 2026,
+        "venue": "arXiv",
+        "url": "https://arxiv.org/abs/2605.22186",
+        "score": 0.17,
+        "matched_keywords": [
+          "HDR"
+        ]
+      }
+    ],
+    "max_score": 0.33,
+    "risk_level": "low",
+    "verdict": "在本次检索范围内未发现高度相似工作",
+    "keywords": [
+      "overexposure",
+      "HDR",
+      "highlight",
+      "multiplicative",
+      "residual",
+      "tone"
+    ],
+    "assessment": {
+      "novelty": "在本次检索范围内未发现覆盖相同关键词组合的公开工作，初步具备新颖性",
+      "creativity": "相对于检索到的相关工作，本方案把论文自述局限转化为机制性改动（而非简单换骨干/调参），初步具备创造性",
+      "practicality": "方案面向边缘设备/实际低光场景，可在现有 Multinex 代码上增量实现与验证，具备实用性",
+      "conclusion": "初步判断：具备申请发明专利的潜力（需以正式专利检索报告为准）"
+    }
+  },
+  {
+    "id": "C3",
+    "title": "时序一致的视频低光增强残差",
+    "gap": "Multinex 仅处理单帧图像，视频逐帧增强会产生闪烁；论文 limitation 未涉及时序",
+    "idea": "把加性 Retinex 残差扩展到视频：以相邻帧的 ΔL/ΔR 时序一致性损失与光流对齐约束， 复用单帧先验栈并在时间维做残差平滑，实现轻量、无闪烁的视频低光增强。\n",
+    "arxiv_query": "all:\"low-light\" AND all:video AND all:enhancement",
+    "checked_at": "2026-12-28 20:40:48",
+    "hits": 8,
+    "top_matches": [
+      {
+        "title": "FastLLVE: Real-Time Low-Light Video Enhancement with Intensity-Aware Lookup Table",
+        "year": 2023,
+        "venue": "arXiv",
+        "url": "https://arxiv.org/abs/2308.06749",
+        "score": 1.0,
+        "matched_keywords": [
+          "video",
+          "temporal",
+          "consistency",
+          "flicker",
+          "frame"
+        ]
+      },
+      {
+        "title": "TempRetinex: Retinex-based Unsupervised Enhancement for Low-light Video Under Diverse Lighting Conditions",
+        "year": 2025,
+        "venue": "arXiv",
+        "url": "https://arxiv.org/abs/2511.09609",
+        "score": 0.8,
+        "matched_keywords": [
+          "video",
+          "temporal",
+          "consistency",
+          "frame"
+        ]
+      },
+      {
+        "title": "Light-VQA: A Multi-Dimensional Quality Assessment Model for Low-Light Video Enhancement",
+        "year": 2023,
+        "venue": "arXiv",
+        "url": "https://arxiv.org/abs/2305.09512",
+        "score": 0.8,
+        "matched_keywords": [
+          "video",
+          "temporal",
+          "consistency",
+          "frame"
+        ]
+      }
+    ],
+    "max_score": 1.0,
+    "risk_level": "high",
+    "verdict": "存在高度相似工作，撞车风险较高，建议调整方案后再评估",
+    "keywords": [
+      "video",
+      "temporal",
+      "consistency",
+      "flicker",
+      "frame"
+    ],
+    "assessment": {
+      "novelty": "检索到高度相似工作，新颖性存疑，需重新设计技术方案",
+      "creativity": "相对于检索到的相关工作，本方案把论文自述局限转化为机制性改动（而非简单换骨干/调参），初步具备创造性",
+      "practicality": "方案面向边缘设备/实际低光场景，可在现有 Multinex 代码上增量实现与验证，具备实用性",
+      "conclusion": "初步判断：当前方案撞车风险高，不建议直接作为创新点申报"
+    }
+  },
+  {
+    "id": "C4",
+    "title": "眩光与混合光源感知的先验掩码",
+    "gap": "复杂光谱畸变、镜头眩光、人造光与自然光混合的场景仍较吃力（Multinex 自述局限）",
+    "idea": "在解析先验栈之外增加眩光/光源掩码分支：由高亮连通域与局部色温估计得到光源掩码， 对眩光区域与混合色温区域分别调制光照先验与色度先验的权重， 使轻量融合网络在复杂光源下不被局部过亮或色偏主导。\n",
+    "arxiv_query": "all:\"low-light\" AND (all:glare OR all:flare OR all:\"mixed light\" OR all:\"artificial light\")",
+    "checked_at": "2026-12-28 20:40:53",
+    "hits": 8,
+    "top_matches": [
+      {
+        "title": "Generate, Align, and Restore: MLLM-Empowered Diffusion for Generalizable Low-light Image Enhancement",
+        "year": 2026,
+        "venue": "arXiv",
+        "url": "https://arxiv.org/abs/2611.19285",
+        "score": 0.33,
+        "matched_keywords": [
+          "artificial light",
+          "light source"
+        ]
+      },
+      {
+        "title": "NDELS: A Novel Approach for Nighttime Dehazing, Low-Light Enhancement, and Light Suppression",
+        "year": 2023,
+        "venue": "arXiv",
+        "url": "https://arxiv.org/abs/2312.06850",
+        "score": 0.33,
+        "matched_keywords": [
+          "glare",
+          "light source"
+        ]
+      },
+      {
+        "title": "Toward Real Flare Removal: A Comprehensive Pipeline and A New Benchmark",
+        "year": 2023,
+        "venue": "arXiv",
+        "url": "https://arxiv.org/abs/2306.15884",
+        "score": 0.33,
+        "matched_keywords": [
+          "flare",
+          "light source"
+        ]
+      }
+    ],
+    "max_score": 0.33,
+    "risk_level": "low",
+    "verdict": "在本次检索范围内未发现高度相似工作",
+    "keywords": [
+      "glare",
+      "flare",
+      "mixed light",
+      "artificial light",
+      "light source",
+      "mask"
+    ],
+    "assessment": {
+      "novelty": "在本次检索范围内未发现覆盖相同关键词组合的公开工作，初步具备新颖性",
+      "creativity": "相对于检索到的相关工作，本方案把论文自述局限转化为机制性改动（而非简单换骨干/调参），初步具备创造性",
+      "practicality": "方案面向边缘设备/实际低光场景，可在现有 Multinex 代码上增量实现与验证，具备实用性",
+      "conclusion": "初步判断：具备申请发明专利的潜力（需以正式专利检索报告为准）"
+    }
+  }
+]
