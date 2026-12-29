@@ -45,7 +45,8 @@ agent/
 
 生成物（默认）：
 
-- `../agent产生的相关进展综述.md`（仓库根目录，最终交付）
+- `../agent产生的相关进展综述.md`（仓库根目录，完整版：140 篇逐篇抽取 + 全量参考文献）
+- `../agent产生的相关进展综述_精简版.md`（精简版：约 190 行，由 `python agent/make_compact.py` 从 outputs 生成，不重新联网/调 LLM）
 - `outputs/retrieval_raw.json`（检索式与命中数）
 - `outputs/papers.json`（保留的文献及摘要抽取/分类结果）
 - `outputs/novelty_check.json`（候选创新点查新证据）
