@@ -2,13 +2,13 @@
 
 - **论文**：Multinex: Lightweight Low-light Image Enhancement via Multi-prior Retinex（CVPR 2026，arXiv:2604.10359v3）
 - **原仓库**：https://github.com/albrateanu/multinex （fork 后本仓库）
-- **对应考核项**：课程报告第 4–8 项
+- **对应考核项**：考核标准第 4–8 条
 
 ---
 
-## 4. 论文总结
+## 1. 论文总结
 
-### 4.1 别人的研究遇到了什么困难（问题）
+### 1.1 别人的研究遇到了什么困难（问题）
 
 现有低光照图像增强（LLIE）方法面临三个相互关联的困难：
 
@@ -16,14 +16,14 @@
 2. **依赖单一色彩空间，亮度与颜色耦合**。主流方法各自只采用一种颜色表示（RGB / YCbCr / HSV / HVI），而每种都有缺陷：RGB 中亮度与颜色混在一起，HSV 在色相边界会发生跳变，学习得到的颜色空间又依赖数据、训练不稳定，最终表现为曝光失衡和色彩伪影。
 3. **极限压缩下性能明显下降**。一旦把模型强行压到极小参数量，增强质量显著下滑，很难同时兼顾"小"和"好"。
 
-### 4.2 解决这个问题（创新点）
+### 1.2 解决这个问题（创新点）
 
 - **核心思路：把 Retinex 从"重建输出"改为"结构先验"**。不再让网络预测光照 L 和反射率 R 再相乘还原整图，而是只预测一个修正量，提出加性残差公式 **Î = I + ΔL ⊙ ΔR**（论文称 *enhancement delta*，Eq.1）：原图 I 保持不变，网络只学习亮度修正 ΔL 和颜色修正 ΔR。任务从"重画整张图"变成"画改动量"，小网络即可胜任。
 - **多先验栈实现亮度-颜色解耦**。针对"单一色彩空间"问题，用解析公式直接构造两组先验图，不靠网络学习：**光照引导栈 S_L 共 4 张**（Rec.709、max(R,G,B)、lightness、L2 范数）与 **色度引导栈 S_R 共 5 张**（Cb、Cr、归一化色度 r/g、HSV 饱和度 S）。亮度和颜色线索从输入端就被分开处理。
 - **双分支轻量融合网络**。亮度栈送入亮度分支 f_L，色度栈送入色度分支 f_R；每个分支依次为 `Conv1×1 → FB×T → ×CWA 注意力掩码 → FB×T → Conv1×1`，分别输出 1 通道的 ΔL 和 3 通道的 ΔR，相乘后加回输入。
 - **极致参数效率**。配合按 45K 参数预算自动裁剪网络宽度的机制（`_fit_param_budget`），得到 45K 参数的 Multinex 与 0.7K 参数的 Multinex-Nano，在 7 个数据集、5 个指标上超过同类轻量 SOTA，并接近大模型。
 
-### 4.3 论文方法流程图（创新点标记在对应位置）
+### 1.3 论文方法流程图（创新点标记在对应位置）
 
 ![Multinex 方法流程图](figures/method_flowchart.png)
 
@@ -37,7 +37,7 @@
 - **★ 创新点② 双分支轻量融合（FB + CWA）**：位于中间两个融合分支 f_L、f_R；
 - **★ 创新点③ 加性残差 Î = I + ΔL ⊙ ΔR**：位于输出端的残差直连支路（紫色箭头）与相加节点 ⊕。
 
-### 4.4 原文 Contributions（保留原文）
+### 1.4 原文 Contributions（保留原文）
 
 > Our main contributions are summarized as follows:
 >
@@ -50,11 +50,11 @@
 
 ---
 
-## 5. 论文公式与程序代码文件名、行号对照表
+## 2. 论文公式与程序代码文件名、行号对照表
 
 主文件：`basicsr/models/archs/Multinex_arch.py`（569 行）；损失函数：`basicsr/models/losses/losses.py`（182 行）；配置：`Options/Multinex_LOL-v1.yaml`。
 
-> 说明：行号以本仓库当前提交为准，并已在第 8 节加注释时保持不变（采用行尾注释）。
+> 说明：行号以本仓库当前提交为准，并已在第 5 节加注释时保持不变（采用行尾注释）。
 
 | 论文公式 | 内容 / 含义 | 代码文件 | 类 / 函数 | 行号 |
 |---|---|---|---|---|
@@ -75,9 +75,9 @@
 
 ---
 
-## 6. 安装说明、数据集准备、依赖说明、运行配置命令行
+## 3. 安装说明、数据集准备、依赖说明、运行配置命令行
 
-### 6.1 软硬件环境
+### 3.1 软硬件环境
 
 | 项目 | 配置 |
 |---|---|
@@ -86,7 +86,7 @@
 | conda 环境 | `pytorch`（Python 3.10.20） |
 | PyTorch | `torch 2.12.1+cu132`、`torchvision 0.27.1+cu132`（CUDA 可用） |
 
-### 6.2 依赖说明与安装命令
+### 3.2 依赖说明与安装命令
 
 在已有 `pytorch` conda 环境中补装 Multinex 运行所需依赖：
 
@@ -112,7 +112,7 @@ print(torch.__version__, torch.cuda.is_available(), basicsr.__file__)"
 # 输出：2.12.1+cu132 True <仓库路径>/basicsr/__init__.py
 ```
 
-### 6.3 数据集准备（LOLv1）
+### 3.3 数据集准备（LOLv1）
 
 - 数据集：LOLv1（LOw-Light dataset v1），训练集 485 对、测试集 15 对低光/正常光图像对。
 - 来源：论文 README 给出的 Google Drive 链接在当前网络不可用（HTTP 502），改用 HuggingFace 镜像 `okita-souji/LOLv1`（`hf-mirror.com`）下载 `train.zip`、`test.zip` 并解压整理。
@@ -126,7 +126,7 @@ multinex/data/LOLv1/
 └── Test/target/    15 张正常光测试图
 ```
 
-### 6.4 运行配置与命令行
+### 3.4 运行配置与命令行
 
 **推理（Multinex 45K 与 Nano 0.7K）**：
 
@@ -147,7 +147,7 @@ python -m basicsr.train --opt Options/Multinex_LOL-v1.yaml
 
 Windows 下训练建议修改 `Options/Multinex_LOL-v1.yaml`：`datasets.train.num_worker_per_gpu: 0`（避免多进程 DataLoader 问题）；全量 `total_iter: 150000` 在 RTX 5060 上约 0.9 秒/步、耗时数十小时，复现时可改为 `3000–5000`，并将 `val.val_freq` 改为 `5`。本次已用 `batch_size_per_gpu: 4`、`total_iter: 10`、`num_worker_per_gpu: 0` 完成训练入口冒烟测试（loss 正常下降、验证 PSNR 可计算、checkpoint 正常保存）。
 
-### 6.5 环境搭建中遇到的问题与解决
+### 3.5 环境搭建中遇到的问题与解决
 
 | 问题 | 解决方式 |
 |---|---|
@@ -159,9 +159,9 @@ Windows 下训练建议修改 `Options/Multinex_LOL-v1.yaml`：`datasets.train.n
 
 ---
 
-## 7. 测试 / 运行结果截图
+## 4. 测试 / 运行结果截图
 
-### 7.1 推理指标（LOLv1 测试集，15 张）
+### 4.1 推理指标（LOLv1 测试集，15 张）
 
 | 模型 | 参数量 | PSNR (RGB) | SSIM (RGB) | LPIPS (Alex) | PSNR-Y | SSIM-Y |
 |---|---|---|---|---|---|---|
@@ -172,13 +172,13 @@ Windows 下训练建议修改 `Options/Multinex_LOL-v1.yaml`：`datasets.train.n
 
 Multinex 终端完整输出（摘要）：`PSNR 23.1925`、`SSIM 0.8427`、`LPIPS (alex) 0.124777`、`PSNR_y 26.2895`、`SSIM_y 0.9206`、`PSNR_c 32.5258`、`SSIM_c 0.9165`。
 
-### 7.2 可视化对比
+### 4.2 可视化对比
 
 ![LOLv1 对比图：输入 / Nano / Multinex / 真值](figures/compare_multinex_lolv1.png)
 
 四列从左到右依次为：低光输入、Multinex-Nano（0.7K）、Multinex（45K）、Ground Truth；三行为测试集中的 3 张代表性图像。
 
-### 7.3 结果文件位置
+### 4.3 结果文件位置
 
 - Multinex 输出图（15 张）：`results/LOL-v1/Multinex_LOL-v1/Multinex_LOL-v1/*.png`
 - Nano 输出图（15 张）：`results/LOL-v1/Multinex-Nano_LOL-v1/Multinex-Nano_LOL-v1/*.png`
@@ -186,14 +186,14 @@ Multinex 终端完整输出（摘要）：`PSNR 23.1925`、`SSIM 0.8427`、`LPIP
 
 ---
 
-## 8. 论文公式对应的代码添加注释
+## 5. 论文公式对应的代码添加注释
 
-### 8.1 注释原则
+### 5.1 注释原则
 
-- 在公式对应的代码行添加**行尾中文注释**，统一带公式编号（如 `# [Eq.(16)] ...`），不改动任何逻辑、不增删行，保证第 5 节对照表的行号始终有效。
+- 在公式对应的代码行添加**行尾中文注释**，统一带公式编号（如 `# [Eq.(16)] ...`），不改动任何逻辑、不增删行，保证第 2 节对照表的行号始终有效。
 - 注释覆盖：加性残差公式、先验提取公式、MSEF 融合块、CWA 注意力掩码、双分支融合主流程、混合损失三项权重。
 
-### 8.2 注释清单
+### 5.2 注释清单
 
 **`basicsr/models/archs/Multinex_arch.py`（36 行，均为行尾注释）**
 
@@ -226,7 +226,7 @@ Multinex 终端完整输出（摘要）：`PSNR 23.1925`、`SSIM 0.8427`、`LPIP
 | L68 / L74 / L78 | MSE / VGG 感知 / MS-SSIM 三项 | 分别注明对应损失项 |
 | L81 | `torch.mean(total_loss)` | 三项加权求和 |
 
-### 8.3 验证
+### 5.3 验证
 
 - `python -m py_compile` 两个文件均通过，行数不变（`Multinex_arch.py` 569 行、`losses.py` 182 行）。
 - 加注释后重新运行 `Enhancement/test.py`，指标与加注释前完全一致（PSNR 23.1925 / SSIM 0.8427 / LPIPS 0.124777）。

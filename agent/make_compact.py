@@ -4,7 +4,7 @@
 用法（在 multinex 仓库根目录）：
     python agent/make_compact.py
 输出：
-    ../agent产生的相关进展综述_精简版.md
+    ../相关进展综述.md
 """
 import json
 import os
@@ -43,7 +43,7 @@ def main():
     add = L.append
 
     add("# 低光照图像增强（LLIE）相关研究进展综述（精简版）\n")
-    add(f"> 由 `agent/agent.py` 自动生成；完整版（140 篇逐篇抽取 + 全量参考文献）见 `agent产生的相关进展综述.md`。")
+    add(f"> 由 `agent/agent.py` 自动生成；完整版由 `agent/agent.py` 运行时生成（140 篇逐篇抽取，未入库）。")
     add(f"> 输入论文：{paper_cfg['title']}（{paper_cfg.get('venue', '')}，arXiv:{paper_cfg.get('arxiv_id', '')}）")
     add(f"> 数据来源：arXiv / OpenAlex 公开 API；大模型后端：{cfg.get('llm', {}).get('model', '—')}（仅基于检索结果写作）\n")
 
@@ -147,9 +147,9 @@ def main():
             au = ", ".join(authors[:3]) + (" et al." if len(authors) > 3 else "")
             add(f"[{p['ref']}] {esc(au)}. {esc(p.get('title'))}. *{esc(p.get('venue') or 'arXiv')}*, {p.get('year') or 'n.d.'}. {link_for(p)}")
     add("")
-    add("> 全部 140 篇文献与逐篇摘要抽取见完整版 `agent产生的相关进展综述.md` 及 `agent/outputs/papers.json`。")
+    add("> 全部 140 篇文献与逐篇摘要抽取见 `agent/outputs/papers.json`。")
 
-    out_path = os.path.normpath(os.path.join(HERE, "..", "agent产生的相关进展综述_精简版.md"))
+    out_path = os.path.normpath(os.path.join(HERE, "..", "相关进展综述.md"))
     with open(out_path, "w", encoding="utf-8") as f:
         f.write("\n".join(L) + "\n")
     print(f"wrote {out_path} | {len(L)} lines | {sum(len(x) for x in L)} chars")

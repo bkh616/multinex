@@ -1,6 +1,6 @@
 # Multinex 查新 Agent
 
-> 课程考核第 2 条（30 分）对应产物：仿照李宏毅 2026 春 HW2 的 Agent 设计，自动检索所选项目（Multinex，CVPR 2026）所在研究领域的相关工作，辅助寻找创新点并做查新证明。最终产物是仓库根目录的 `agent产生的相关进展综述.md`。
+> 课程考核第 2 条（30 分）对应产物：仿照李宏毅 2026 春 HW2 的 Agent 设计，自动检索所选项目（Multinex，CVPR 2026）所在研究领域的相关工作，辅助寻找创新点并做查新证明。最终产物是仓库根目录的 `相关进展综述.md`。
 
 ## 1. 它做什么
 
@@ -45,8 +45,8 @@ agent/
 
 生成物（默认）：
 
-- `../agent产生的相关进展综述.md`（仓库根目录，完整版：140 篇逐篇抽取 + 全量参考文献）
-- `../agent产生的相关进展综述_精简版.md`（精简版：约 190 行，由 `python agent/make_compact.py` 从 outputs 生成，不重新联网/调 LLM）
+- `../相关进展综述.md`（仓库根目录，精简版：约 190 行，由 `python agent/make_compact.py` 从 outputs 生成，不重新联网/调 LLM）
+- 完整版由 `python agent/agent.py` 生成到 `../agent产生的相关进展综述.md`（不入库，可随时重跑）
 - `outputs/retrieval_raw.json`（检索式与命中数）
 - `outputs/papers.json`（保留的文献及摘要抽取/分类结果）
 - `outputs/novelty_check.json`（候选创新点查新证据）

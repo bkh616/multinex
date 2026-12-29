@@ -1,19 +1,5 @@
 # 论文复现与改进：Multinex（CVPR 2026）
 
-> 《人工智能开源软件开发与管理》课程作业 · 基于 [albrateanu/multinex](https://github.com/albrateanu/multinex) fork
-> 论文：Multinex: Lightweight Low-light Image Enhancement via Multi-prior Retinex（CVPR 2026，arXiv:2604.10359）
-
-## 提交物导航
-
-| 内容 | 位置 | 对应考核 |
-|---|---|---|
-| 课程报告（论文总结、流程图、公式-代码对照表、安装运行、结果截图、代码注释） | [report.md](report.md) | 第 3 条（60 分） |
-| 查新 Agent 代码与说明 | [agent/](agent/)（含 README、config、tests、Dockerfile） | 第 2 条（30 分） |
-| Agent 生成的相关进展综述 | [agent产生的相关进展综述_精简版.md](agent产生的相关进展综述_精简版.md) | 第 2 条 |
-| 论文方法流程图 | [figures/method_flowchart.png](figures/method_flowchart.png) | 第 3 条 |
-| 复现结果对比图 | [figures/compare_multinex_lolv1.png](figures/compare_multinex_lolv1.png) | 第 3 条 |
-| 公式对应代码的中文注释 | `basicsr/models/archs/Multinex_arch.py`、`basicsr/models/losses/losses.py` | 第 3 条 |
-
 ## 复现结果（LOLv1 测试集，15 张）
 
 | 模型 | 参数量 | PSNR | SSIM | LPIPS |
@@ -25,13 +11,13 @@
 
 ## 改进部分（查新 Agent）
 
-见 [agent/README.md](agent/README.md) 与 [agent产生的相关进展综述_精简版.md](agent产生的相关进展综述_精简版.md)：仿照 HW2 的 Agent 自动检索 140 篇相关文献、分类综述、统计研究空白，并对 4 个候选创新点做查新。
+见 [agent/README.md](agent/README.md) 与 [相关进展综述.md](相关进展综述.md)：仿照 HW2 的 Agent 自动检索 140 篇相关文献、分类综述、统计研究空白，并对 4 个候选创新点做查新。
 
 ---
 
 ## 1. Create Environment
 
-> **本机复现补充（Windows 11 + RTX 5060 Laptop 8GB）**：实际复现时复用了已有的 conda 环境 `pytorch`（Python 3.10，torch 2.12.1+cu132，无需重新安装 PyTorch）；依赖按 1.3 安装；BasicSR 用 `BASICSR_EXT=False pip install -e . --no-build-isolation --config-settings editable_mode=compat` 安装（跳过 CUDA 扩展编译，避免可编辑安装路径映射为空）；LOLv1 数据集因 Google Drive 不可用改从 HuggingFace 镜像 `okita-souji/LOLv1` 下载；Windows 下训练需将 yaml 中 `num_worker_per_gpu` 改为 0。完整步骤与报错解决记录见 [report.md](report.md) 第 6 节。
+> **本机复现补充（Windows 11 + RTX 5060 Laptop 8GB）**：实际复现时复用了已有的 conda 环境 `pytorch`（Python 3.10，torch 2.12.1+cu132，无需重新安装 PyTorch）；依赖按 1.3 安装；BasicSR 用 `BASICSR_EXT=False pip install -e . --no-build-isolation --config-settings editable_mode=compat` 安装（跳过 CUDA 扩展编译，避免可编辑安装路径映射为空）；LOLv1 数据集因 Google Drive 不可用改从 HuggingFace 镜像 `okita-souji/LOLv1` 下载；Windows 下训练需将 yaml 中 `num_worker_per_gpu` 改为 0。完整步骤与报错解决记录见 [report.md](report.md) 第 3 节。
 
 We use a PyTorch 2 environment.
 
