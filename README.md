@@ -1,67 +1,37 @@
-<div align="center">
-<p align="center"> <img src="assets/Multinex_logo.png" width="100px"> </p>
+# 论文复现与改进：Multinex（CVPR 2026）
 
-# Multinex: Lightweight Low-Light Image Enhancement via Multi-prior Retinex (CVPR 2026)
+> 《人工智能开源软件开发与管理》课程作业 · 基于 [albrateanu/multinex](https://github.com/albrateanu/multinex) fork
+> 论文：Multinex: Lightweight Low-light Image Enhancement via Multi-prior Retinex（CVPR 2026，arXiv:2604.10359）
 
-**[Alexandru Brateanu](https://albrateanu.github.io/), [Tingting Mu](https://personalpages.manchester.ac.uk/staff/tingting.mu/Site/About_Me.html), [Codruta O. Ancuti](https://ro.linkedin.com/in/codruta), [Cosmin Ancuti](https://www.linkedin.com/in/cosmin-ancuti-86b3872/)**
+## 提交物导航
 
-[![Paper](https://img.shields.io/badge/Abstract-arXiv-green)](https://arxiv.org/abs/2604.10359)
-[![Paper](https://img.shields.io/badge/PDF-arXiv-orange)](https://arxiv.org/pdf/2604.10359)
-[![Project Page](https://img.shields.io/badge/Project-Page-blue)](https://albrateanu.github.io/Multinex/)
-[![Project Page](https://img.shields.io/badge/PDF-Supplementary-yellow)](https://drive.google.com/file/d/1-bRljca_GG1wvwJYP56bTHhpJZkJmulB/view)
-![License: Non-Commercial Research](https://img.shields.io/badge/license-non--commercial%20research-red)
+| 内容 | 位置 | 对应考核 |
+|---|---|---|
+| 课程报告（论文总结、流程图、公式-代码对照表、安装运行、结果截图、代码注释） | [report.md](report.md) | 第 3 条（60 分） |
+| 查新 Agent 代码与说明 | [agent/](agent/)（含 README、config、tests、Dockerfile） | 第 2 条（30 分） |
+| Agent 生成的相关进展综述 | [agent产生的相关进展综述_精简版.md](agent产生的相关进展综述_精简版.md) | 第 2 条 |
+| 论文方法流程图 | [figures/method_flowchart.png](figures/method_flowchart.png) | 第 3 条 |
+| 复现结果对比图 | [figures/compare_multinex_lolv1.png](figures/compare_multinex_lolv1.png) | 第 3 条 |
+| 公式对应代码的中文注释 | `basicsr/models/archs/Multinex_arch.py`、`basicsr/models/losses/losses.py` | 第 3 条 |
 
-**Consider giving our repository a :star: star :star: if you find it useful!**
-</div>
+## 复现结果（LOLv1 测试集，15 张）
 
-### News
-- **28.07.2026:** No-reference scripts and improved checkpoints (indicated in filename by `_dagger`) now available! ArXiv paper also updated with the new values (indicated by $^\dagger$). Both Multinex and Multinex-Nano now clearly outperform prior work! 
-- **20.06.2026:** Clarified repository licensing and commercial-use terms. Multinex is source-available for non-commercial research and educational use under PolyForm Noncommercial 1.0.0; commercial use requires separate written permission.
-- **25.04.2026**: Model weights for object detection on ExDark are now available for download. Read `Detection/README.md` for more details.
-- **14.04.2026 :** [Pre-print](https://arxiv.org/abs/2604.10359), [code](https://github.com/albrateanu/multinex/), and [paper page](https://albrateanu.github.io/Multinex/) for **Multinex** (accepted at CVPR 2026) are released!
+| 模型 | 参数量 | PSNR | SSIM | LPIPS |
+|---|---|---|---|---|
+| Multinex | 45K | 23.19 | 0.8427 | 0.1248 |
+| Multinex-Nano | 0.7K | 19.42 | 0.7422 | 0.2764 |
 
-<div align="justify">
+![LOLv1 对比图：输入 / Nano / Multinex / 真值](figures/compare_multinex_lolv1.png)
 
-> **Abstract:** *Low-light image enhancement (LLIE) aims to restore natural visibility, color fidelity, and structural detail under severe illumination degradation. State-of-the-art (SOTA) LLIE techniques often rely on large models and multi-stage training, limiting practicality for edge deployment. Moreover, their dependence on a single color space introduces instability and visible exposure or color artifacts. To address these, we propose Multinex, an ultra-lightweight structured framework that integrates multiple fine-grained representations within a principled Retinex residual formulation. It decomposes an image into illumination and color prior stacks derived from distinct analytic representations, and learns to fuse these representations into luminance and reflectance adjustments required to correct exposure. By prioritizing enhancement over reconstruction and exploiting lightweight neural operations, Multinex significantly reduces computational cost, exemplified by its lightweight (45K parameters) and nano (0.7K parameters) versions. Extensive benchmarks show that all lightweight variants significantly outperform their corresponding lightweight SOTA models, and reach comparable performance to heavy models.*
+## 改进部分（查新 Agent）
 
-</div>
+见 [agent/README.md](agent/README.md) 与 [agent产生的相关进展综述_精简版.md](agent产生的相关进展综述_精简版.md)：仿照 HW2 的 Agent 自动检索 140 篇相关文献、分类综述、统计研究空白，并对 4 个候选创新点做查新。
 
-## Network Architecture
-
-<img src = "assets/framework.png">
-
-### Introduction
-This source-available repository contains the official implementation of **Multinex** for low-light image enhancement. It provides training and testing code for paired-image enhancement on standard benchmarks, together with pretrained checkpoints for direct evaluation.
-
-**Please Note:** Installation and running instructions for Object Detection on ExDark are available under `Detection/README.md`.
-
-## Results
-Quantitative results for _Enhancement_ (LOL-v1, LOL-v2, MEF, DICM, LIME, NPE), and _Detection_ (ExDark)
-
-<details>
-<summary><strong>LOL Datasets</strong> (click to expand) </summary>
-
-<img src = "assets/LOL_table.png">
-</details>
-
-<details>
-<summary><strong>No-Reference Datasets</strong> (click to expand) </summary>
-
-<img src = "assets/NoRef_table.png">
-</details>
-
-
-<details>
-<summary><strong>Object Detection on ExDark</strong> (click to expand) </summary>
-
-<img src = "assets/ExDark_table.png">
-</details>
-
-&nbsp;
-
-&nbsp;
+---
 
 ## 1. Create Environment
+
+> **本机复现补充（Windows 11 + RTX 5060 Laptop 8GB）**：实际复现时复用了已有的 conda 环境 `pytorch`（Python 3.10，torch 2.12.1+cu132，无需重新安装 PyTorch）；依赖按 1.3 安装；BasicSR 用 `BASICSR_EXT=False pip install -e . --no-build-isolation --config-settings editable_mode=compat` 安装（跳过 CUDA 扩展编译，避免可编辑安装路径映射为空）；LOLv1 数据集因 Google Drive 不可用改从 HuggingFace 镜像 `okita-souji/LOLv1` 下载；Windows 下训练需将 yaml 中 `num_worker_per_gpu` 改为 0。完整步骤与报错解决记录见 [report.md](report.md) 第 6 节。
 
 We use a PyTorch 2 environment.
 
